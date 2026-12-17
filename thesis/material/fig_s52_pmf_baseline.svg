@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="806" height="319" viewBox="0 0 806 319" font-family="DejaVu Sans Mono, Consolas, monospace">
+<rect x="0" y="0" width="806" height="319" rx="8" fill="#0d1117" stroke="#30363d"/>
+<rect x="0" y="0" width="806" height="34" rx="8" fill="#161b22"/>
+<rect x="0" y="26" width="806" height="8" fill="#161b22"/>
+<circle cx="18" cy="17" r="6" fill="#ff5f56"/>
+<circle cx="38" cy="17" r="6" fill="#ffbd2e"/>
+<circle cx="58" cy="17" r="6" fill="#27c93f"/>
+<text x="403.0" y="22" fill="#8b949e" font-size="13" text-anchor="middle">T-Box 目標 AP 掃描 — iw scan (wlan1, ch6)</text>
+<text x="22" y="60" fill="#7ee787" font-size="15">$ sudo iw dev wlan1 scan | sed -n '/T-BOX/,/^BSS/p'</text>
+<text x="22" y="85" fill="#e6edf3" font-size="15">    SSID: T-BOX</text>
+<text x="22" y="110" fill="#e6edf3" font-size="15">    DS Parameter set: channel 6</text>
+<text x="22" y="135" fill="#d2a8ff" font-size="15">    RSN:    * Version: 1</text>
+<text x="22" y="160" fill="#d2a8ff" font-size="15">        * Group cipher: CCMP</text>
+<text x="22" y="185" fill="#d2a8ff" font-size="15">        * Pairwise ciphers: CCMP</text>
+<text x="22" y="210" fill="#d2a8ff" font-size="15">        * Authentication suites: PSK</text>
+<rect x="16" y="218" width="474.0" height="23" rx="4" fill="#3d2d10" stroke="#ffa657" stroke-width="1"/>
+<text x="22" y="235" fill="#ffa657" font-size="15">        * Capabilities: 16-PTKSA-RC 1-GTKSA-RC (0x000c)</text>
+<text x="22" y="260" fill="#79c0ff" font-size="15">BSS 20:6a:94:bb:41:6f(on wlan1)</text>
+<text x="508" y="231" fill="#ffa657" font-size="13" font-weight="bold">&#8592; 0x000c：未設 MFPC(0x80)/MFPR(0x40)</text>
+<text x="508" y="249" fill="#ff7b72" font-size="13" font-weight="bold">&#8658; PMF（802.11w）未啟用 → FAIL</text>
+<text x="508" y="137" fill="#d2a8ff" font-size="13">&#8592; RSN + PSK → WPA2-Personal (CCMP)</text>
+<text x="508" y="260" fill="#79c0ff" font-size="13">&#8592; 目標 BSSID / 頻道 6（基線）</text>
+</svg>

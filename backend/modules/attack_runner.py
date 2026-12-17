@@ -7,6 +7,7 @@ Fallbacks: aireplay-ng, reaver, bully, hcxdumptool
 Evil Twin (rogue_ap) runs on the WiFi Pineapple over eth1 (engine=pineapple),
 not local hostapd.
 """
+import json
 import os
 import shlex
 import shutil
@@ -14,6 +15,7 @@ import threading
 import subprocess
 import time
 import sys
+import re
 from pathlib import Path
 
 
@@ -38,9 +40,9 @@ SCENARIOS = {
     },
     # 802.11 deauth attack to test PMF/802.11w effectiveness.
     "deauth": {
-        "cmd": "aireplay-ng --deauth {count} -a {bssid} {interface}",
+        "cmd": "python3 scripts/deauth_test.py --interface {interface} --bssid {bssid} --channel {channel} --count {count}",
         "desc": "Deauth flood — verifies PMF (802.11w) protection",
-        "requires": ["bssid", "interface"],
+        "requires": ["bssid", "channel", "interface"],
         "defaults": {"count": "50"},
     },
     # WPS PIN brute-force (Reaver) — checks if WPS is properly disabled.
@@ -118,12 +120,36 @@ class AttackRunner:
             config = Path(os.environ.get("PINEAPPLE_CONFIG", root / "configs/pineapple.local.json"))
             if not config.is_file():
                 raise ValueError("尚未設定 Pineapple：請先建立 configs/pineapple.local.json")
+            try:
+                config_data = json.loads(config.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                raise ValueError(f"Pineapple 設定檔無法讀取：{exc}") from None
+            if not isinstance(config_data, dict):
+                raise ValueError("Pineapple 設定檔需為 JSON object")
+            password_env = config_data.get("password_env", "PINEAPPLE_PASSWORD")
+            if not isinstance(password_env, str) or not password_env:
+                raise ValueError("Pineapple password_env 設定無效")
+            if not os.environ.get(password_env):
+                raise ValueError(
+                    f"Pineapple 密碼環境變數 {password_env} 未設定；請重新啟動平台並在終端輸入密碼。"
+                )
+            management_interface = str(params.get("management_interface", "")).strip()
+            if management_interface:
+                if not re.fullmatch(r"[A-Za-z0-9_.:-]+", management_interface):
+                    raise ValueError("invalid Pineapple management interface")
+                if not (Path("/sys/class/net") / management_interface).exists():
+                    raise ValueError(f"Pineapple management interface not found: {management_interface}")
             # Never accept a config path or command from the browser.
-            cmd = shlex.join([sys.executable, "-u", str(root / "scripts/pineapple.py"),
-                              "deauth" if scenario == "deauth" else "evil-twin",
-                              "--config", str(config.resolve()), "--execute",
-                              "--bssid", str(params.get("bssid", "")),
-                              "--channel", str(params.get("channel", ""))])
+            argv = [sys.executable, "-u", str(root / "scripts/pineapple.py"),
+                    "deauth" if scenario == "deauth" else "evil-twin",
+                    "--config", str(config.resolve()), "--execute",
+                    "--bssid", str(params.get("bssid", "")),
+                    "--channel", str(params.get("channel", ""))]
+            if scenario == "rogue_ap":
+                argv.extend(["--ssid", str(params.get("ssid", ""))])
+            if management_interface:
+                argv.extend(["--management-interface", management_interface])
+            cmd = shlex.join(argv)
         else:
             cmd = self._local_command(scenario, params)
         job = AttackJob(job_id, scenario, cmd)
@@ -140,6 +166,21 @@ class AttackRunner:
         missing = [k for k in spec["requires"] if not merged.get(k)]
         if missing:
             raise ValueError(f"missing required params: {missing}")
+
+        if scenario == "deauth":
+            iface = str(merged["interface"])
+            if (not re.fullmatch(r"[A-Za-z0-9_.:-]+", iface)
+                    or not (Path("/sys/class/net") / iface).exists()):
+                raise ValueError("invalid or missing deauth interface")
+            if not re.fullmatch(r"(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", str(merged["bssid"])):
+                raise ValueError("invalid BSSID")
+            try:
+                channel, count = int(merged["channel"]), int(merged["count"])
+            except (TypeError, ValueError):
+                raise ValueError("channel and count must be integers") from None
+            if not 1 <= channel <= 233 or not 1 <= count <= 200:
+                raise ValueError("channel or count outside the lab safety limit")
+            merged.update(channel=channel, count=count)
 
         return spec["cmd"].format(**merged)
 
@@ -184,9 +225,11 @@ class AttackRunner:
         try:
             job.proc = subprocess.Popen(
                 shlex.split(job.cmd),
+                stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True, bufsize=1,
+                cwd=Path(__file__).resolve().parents[2],
             )
             if job.stop_requested:
                 job.proc.terminate()
