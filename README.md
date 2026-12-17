@@ -205,23 +205,9 @@ in `interface_choices()` (`backend/modules/scan.py`); the deauth radio is chosen
 via `GET /api/attack/interfaces`. Evil Twin (`rogue_ap`) runs on the Pineapple
 engine only.
 
-## Safety
-
-⚠ Only run attack scenarios against:
-- The ARTC T-BOX test bench
-- Lab APs you own
-- Targets explicitly authorised in writing
 
 All activity is logged to `logs/testing.jsonl` for audit (ISO 21434 traceability).
 
-## TODO / next milestones
-
-- [ ] Parse `wifite2` structured results (cracked.txt, *.cap)
-- [ ] Add scenario: DragonBlood (WPA3 SAE side-channel)
-- [ ] Add scenario: Downgrade attack detection
-- [ ] Integrate scapy-based real deauth-reason-code classifier in WIDS
-- [ ] Add role-based auth for the web UI
-- [ ] Export report → PDF (UN R155 evidence package)
 
 ## WiFi Pineapple Mark VII
 
@@ -232,3 +218,9 @@ Start with `configs/pineapple.example.json` and the Traditional Chinese guide:
 The controller is `scripts/pineapple.py`; the management link is user-selectable
 (default `eth1`) and is route-checked before credentials are sent. `plan` is offline, and hardware operation
 requires a configured local file and explicit enablement. Hardware validation is pending.
+
+## 可測試範圍
+
+- **受測 AP 規格：**AWUS036AXM 可掃描 2.4 GHz 的 **802.11b/g/n/ax**、5 GHz 的 **802.11a/n/ac/ax**；硬體亦支援 6 GHz 802.11ax，但本平台尚未完整支援 6 GHz 測試。
+- **完整測試流程：**限 **2.4 GHz AP**，包含安全設定稽核、WIDS、Deauth 與 Pineapple Evil Twin；Pineapple 控制程式僅接受頻道 1–14。5 GHz AP 可做掃描與被動稽核，無法完成 Pineapple Evil Twin 流程。
+- **安全項目：**可檢查 WPS、WPA/WPA2/WPA3、802.1X 與 **802.11w（PMF）** 的廣播設定及監聽異常訊框
