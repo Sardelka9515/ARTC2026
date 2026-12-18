@@ -224,3 +224,4 @@ requires a configured local file and explicit enablement. Hardware validation is
 - **受測 AP 規格：**AWUS036AXM 可掃描 2.4 GHz 的 **802.11b/g/n/ax**、5 GHz 的 **802.11a/n/ac/ax**；硬體亦支援 6 GHz 802.11ax，但本平台尚未完整支援 6 GHz 測試。
 - **完整測試流程：**限 **2.4 GHz AP**，包含安全設定稽核、WIDS、Deauth 與 Pineapple Evil Twin；Pineapple 控制程式僅接受頻道 1–14。5 GHz AP 可做掃描與被動稽核，無法完成 Pineapple Evil Twin 流程。
 - **安全項目：**可檢查 WPS、WPA/WPA2/WPA3、802.1X 與 **802.11w（PMF）** 的廣播設定及監聽異常訊框
+- Dependencies: T3U plus, AWUS036AXM, wifi pineapple VII.
